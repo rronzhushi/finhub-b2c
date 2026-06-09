@@ -4,6 +4,7 @@ import { OnboardingWizard } from '../components/customer/OnboardingWizard';
 import { WalletSection } from '../components/customer/WalletSection';
 import { useAuth } from '../context/auth';
 import { useCustomerProfile } from '../hooks/useCustomerProfile';
+import { C, F, radius, shadow } from '../styles/design';
 
 export function CustomerDashboard() {
   const { user, logout } = useAuth();
@@ -20,31 +21,30 @@ export function CustomerDashboard() {
     <main style={styles.page}>
       <div style={styles.container}>
         {/* Header */}
-        <div style={styles.header}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <h1 style={styles.title}>FinHub</h1>
+        <header style={styles.header}>
+          <span style={styles.logo}>FinHub</span>
+          <div style={styles.headerRight}>
             {profile && <LifecycleBadge status={profile.lifecycleStatus} />}
+            <button style={styles.logoutBtn} onClick={handleLogout}>
+              Sign out
+            </button>
           </div>
-          <button style={styles.logout} onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
+        </header>
 
+        {/* Account title */}
         {profile && (
-          <p style={styles.greeting}>
-            Welcome, {profile.firstName} {profile.lastName}
-          </p>
+          <div style={styles.accountBar}>
+            <p style={styles.accountName}>
+              {profile.firstName} {profile.lastName}
+            </p>
+            <p style={styles.accountEmail}>{profile.email}</p>
+          </div>
         )}
 
         <hr style={styles.divider} />
 
         {isLoading && <p style={styles.muted}>Loading your account…</p>}
-
-        {error && (
-          <p style={{ color: '#dc2626', fontSize: '0.9rem' }}>
-            {(error as Error).message}
-          </p>
-        )}
+        {error && <p style={styles.errorText}>{(error as Error).message}</p>}
 
         {profile && profile.lifecycleStatus !== 'ACTIVE' && (
           <OnboardingWizard profile={profile} customerId={customerId} />
@@ -61,38 +61,48 @@ export function CustomerDashboard() {
 const styles: Record<string, React.CSSProperties> = {
   page: {
     minHeight: '100vh',
-    background: '#f5f6fa',
+    background: C.bg,
     display: 'flex',
     justifyContent: 'center',
-    padding: '32px 16px',
+    padding: '32px 16px 64px',
   },
   container: {
-    background: '#fff',
-    borderRadius: 12,
-    padding: '2rem',
+    background: C.surface,
+    borderRadius: radius.xl,
+    padding: '28px 32px',
     width: '100%',
-    maxWidth: 560,
-    boxShadow: '0 2px 16px rgba(0,0,0,0.08)',
+    maxWidth: 640,
+    boxShadow: shadow.md,
     height: 'fit-content',
   },
   header: {
     display: 'flex',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap' as const,
     gap: 8,
   },
-  title: { margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#1a1a2e' },
-  logout: {
-    padding: '0.4rem 0.9rem',
-    borderRadius: 8,
-    border: '1px solid #ddd',
-    background: '#fff',
-    cursor: 'pointer',
-    fontSize: '0.85rem',
-    color: '#555',
+  logo: {
+    fontSize: F['2xl'],
+    fontWeight: 800,
+    color: C.primary,
+    letterSpacing: '-0.02em',
   },
-  greeting: { margin: '8px 0 0', fontSize: '0.9rem', color: '#555' },
-  divider: { border: 'none', borderTop: '1px solid #f0f0f0', margin: '1.25rem 0' },
-  muted: { color: '#9ca3af', fontSize: '0.9rem' },
+  headerRight: { display: 'flex', alignItems: 'center', gap: 12 },
+  logoutBtn: {
+    padding: '6px 14px',
+    borderRadius: 99,
+    border: `1px solid ${C.border}`,
+    background: 'transparent',
+    cursor: 'pointer',
+    fontSize: F.sm,
+    color: C.textSecondary,
+    fontWeight: 500,
+  },
+  accountBar: { marginTop: 16 },
+  accountName: { margin: 0, fontSize: F.lg, fontWeight: 700, color: C.textPrimary },
+  accountEmail: { margin: '2px 0 0', fontSize: F.sm, color: C.textSecondary },
+  divider: { border: 'none', borderTop: `1px solid ${C.border}`, margin: '20px 0' },
+  muted: { color: C.textMuted, fontSize: F.sm },
+  errorText: { color: C.error, fontSize: F.sm },
 };

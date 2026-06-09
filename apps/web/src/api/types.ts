@@ -21,6 +21,7 @@ export interface VerificationDoc {
   id: string;
   documentType: string;
   fileName: string;
+  filePath?: string;
 }
 
 export interface Verification {
@@ -136,6 +137,7 @@ export interface AdminVerification {
     id: string;
     documentType: string;
     fileName: string;
+    filePath?: string;
   }>;
 }
 

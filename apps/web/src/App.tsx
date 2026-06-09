@@ -4,6 +4,7 @@ import { AdminDashboard } from './pages/AdminDashboard';
 import { AdminLogin } from './pages/AdminLogin';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { CustomerLogin } from './pages/CustomerLogin';
+import { CustomerRegister } from './pages/CustomerRegister';
 import { ProtectedRoute } from './router/ProtectedRoute';
 
 function RootRedirect() {
@@ -18,6 +19,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path="/login" element={<CustomerLogin />} />
+      <Route path="/register" element={<CustomerRegister />} />
       <Route path="/admin/login" element={<AdminLogin />} />
 
       <Route element={<ProtectedRoute requiredRole="CUSTOMER" />}>

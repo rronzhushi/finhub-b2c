@@ -1,8 +1,89 @@
 import { useState } from 'react';
 import { formatMoney, type Beneficiary, type PrepareResult } from '../../api/types';
 import { useAddBeneficiary, useExecuteTransfer, usePrepareTransfer } from '../../hooks/useWallet';
+import { C, F, btn, input, radius } from '../../styles/design';
 
 type Step = 'form' | 'confirm' | 'done';
+
+const STEP_LABELS: Record<Step, string> = {
+  form: 'Enter details',
+  confirm: 'Review & confirm',
+  done: 'Done',
+};
+const STEP_ORDER: Step[] = ['form', 'confirm', 'done'];
+
+function StepBar({ current }: { current: Step }) {
+  const idx = STEP_ORDER.indexOf(current);
+  return (
+    <div style={sb.bar}>
+      {STEP_ORDER.map((s, i) => {
+        const done = i < idx;
+        const active = i === idx;
+        return (
+          <div key={s} style={sb.item}>
+            <div
+              style={{
+                ...sb.pill,
+                background: done ? C.success : active ? C.primary : 'transparent',
+                border: `2px solid ${done ? C.success : active ? C.primary : C.border}`,
+                color: done || active ? '#fff' : C.textMuted,
+                fontWeight: active ? 700 : 500,
+              }}
+            >
+              {done ? '✓' : i + 1}
+            </div>
+            <span
+              style={{
+                ...sb.label,
+                color: active ? C.primary : done ? C.success : C.textMuted,
+                fontWeight: active ? 700 : 500,
+              }}
+            >
+              {STEP_LABELS[s]}
+            </span>
+            {i < STEP_ORDER.length - 1 && (
+              <div style={{ ...sb.line, background: done ? C.success : C.border }} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const sb: Record<string, React.CSSProperties> = {
+  bar: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 0,
+    marginBottom: 20,
+  },
+  item: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  pill: {
+    width: 24,
+    height: 24,
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: F.xs,
+    flexShrink: 0,
+  },
+  label: {
+    fontSize: F.xs,
+    whiteSpace: 'nowrap' as const,
+  },
+  line: {
+    flex: 1,
+    height: 2,
+    minWidth: 8,
+  },
+};
 
 export function SendMoneyFlow({
   accountId,
@@ -46,10 +127,7 @@ export function SendMoneyFlow({
         reference: reference || undefined,
       },
       {
-        onSuccess: (result) => {
-          setPrepareResult(result);
-          setStep('confirm');
-        },
+        onSuccess: (result) => { setPrepareResult(result); setStep('confirm'); },
         onError: (err) => setFormError((err as Error).message),
       },
     );
@@ -88,235 +166,282 @@ export function SendMoneyFlow({
 
   const selectedBeneficiary = beneficiaries.find((b) => b.id === selectedId);
 
+  // ── Done ──────────────────────────────────────────────────────────────────
   if (step === 'done') {
     return (
-      <div style={styles.doneBox}>
-        <p style={{ margin: 0, fontWeight: 700, fontSize: '1rem', color: '#166534' }}>
-          Transfer successful!
-        </p>
-        <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: '#555' }}>
-          Your balance has been updated.
-        </p>
-        <button
-          style={{ ...styles.btn, marginTop: 12 }}
-          onClick={() => {
-            setStep('form');
-            setAmountEuros('');
-            setReference('');
-            setOtp('');
-            setPrepareResult(null);
-            setFormError('');
-          }}
-        >
-          New Transfer
-        </button>
+      <div>
+        <StepBar current="done" />
+        <div style={s.doneBox}>
+          <div style={s.doneTick}>✓</div>
+          <p style={{ margin: '12px 0 4px', fontWeight: 700, fontSize: F.lg, color: C.success }}>
+            Transfer sent!
+          </p>
+          <p style={{ margin: 0, fontSize: F.sm, color: C.textSecondary }}>
+            Your balance has been updated.
+          </p>
+          <button
+            style={{ ...btn, width: 'auto', background: C.primary, color: '#fff', marginTop: 20 }}
+            onClick={() => {
+              setStep('form');
+              setAmountEuros(''); setReference(''); setOtp('');
+              setPrepareResult(null); setFormError('');
+            }}
+          >
+            New transfer
+          </button>
+        </div>
       </div>
     );
   }
 
+  // ── Confirm ───────────────────────────────────────────────────────────────
   if (step === 'confirm' && prepareResult) {
     const feesMinor = parseInt(prepareResult.fees.value);
     const debitMinor = parseInt(prepareResult.summary.debit.value);
     const sendMinor = debitMinor - feesMinor;
 
     return (
-      <form onSubmit={handleExecute} style={styles.form}>
-        <h3 style={styles.subTitle}>Confirm Transfer</h3>
-        <div style={styles.summaryBox}>
-          <div style={styles.summaryRow}>
-            <span>Sending</span>
-            <span>€{formatMoney(sendMinor, 2).split(' ')[0]} to {selectedBeneficiary?.name ?? 'Beneficiary'}</span>
+      <form onSubmit={handleExecute} style={s.form}>
+        <StepBar current="confirm" />
+
+        <div style={s.summaryCard}>
+          <div style={s.summaryRow}>
+            <span style={s.summaryLabel}>Recipient</span>
+            <span style={s.summaryValue}>{selectedBeneficiary?.name ?? 'Beneficiary'}</span>
           </div>
-          <div style={styles.summaryRow}>
-            <span>Fee</span>
-            <span>€{formatMoney(feesMinor, 2).split(' ')[0]}</span>
+          <div style={s.summaryRow}>
+            <span style={s.summaryLabel}>Sending</span>
+            <span style={s.summaryValue}>€{formatMoney(sendMinor, 2).split(' ')[0]}</span>
           </div>
-          <div style={{ ...styles.summaryRow, fontWeight: 700, borderTop: '1px solid #e5e7eb', paddingTop: 8, marginTop: 4 }}>
+          <div style={s.summaryRow}>
+            <span style={s.summaryLabel}>Fee</span>
+            <span style={s.summaryValue}>€{formatMoney(feesMinor, 2).split(' ')[0]}</span>
+          </div>
+          <div style={{ ...s.summaryRow, ...s.summaryTotal }}>
             <span>Total debit</span>
             <span>€{formatMoney(debitMinor, 2).split(' ')[0]}</span>
           </div>
-          <div style={{ ...styles.summaryRow, fontSize: '0.8rem', color: '#9ca3af' }}>
-            <span>Valid until</span>
-            <span>{new Date(prepareResult.validUntil).toLocaleTimeString()}</span>
+          <div style={{ ...s.summaryRow, marginTop: 6 }}>
+            <span style={s.summaryLabel}>Valid until</span>
+            <span style={{ ...s.summaryValue, fontSize: F.xs, color: C.textMuted }}>
+              {new Date(prepareResult.validUntil).toLocaleTimeString()}
+            </span>
           </div>
         </div>
-        <label style={styles.label}>
-          Confirmation Code
+
+        <div style={s.otpGroup}>
+          <label style={s.fieldLabel}>Confirmation code</label>
           <input
-            style={styles.input}
+            style={s.otpInput}
             placeholder="123456"
             value={otp}
-            onChange={(e) => setOtp(e.target.value)}
+            maxLength={6}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
           />
-          <span style={{ fontSize: '0.78rem', color: '#9ca3af' }}>Hint: use 123456</span>
-        </label>
-        {formError && <p style={styles.error}>{formError}</p>}
-        {execute.error && <p style={styles.error}>{(execute.error as Error).message}</p>}
-        <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-          <button type="button" style={styles.cancelBtn} onClick={() => { setStep('form'); setFormError(''); }}>
-            Cancel
+          <span style={{ fontSize: F.xs, color: C.textMuted }}>Hint: use 123456</span>
+        </div>
+
+        {(formError || execute.error) && (
+          <p style={s.error}>{formError || (execute.error as Error).message}</p>
+        )}
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            type="button"
+            style={{ ...btn, width: 'auto', background: 'transparent', border: `1px solid ${C.border}`, color: C.textSecondary }}
+            onClick={() => { setStep('form'); setFormError(''); }}
+          >
+            Back
           </button>
-          <button style={styles.btn} type="submit" disabled={execute.isPending || !otp}>
-            {execute.isPending ? 'Processing…' : 'Execute Transfer'}
+          <button
+            style={{ ...btn, flex: 1, background: execute.isPending || !otp ? '#93c5fd' : C.primary, color: '#fff' }}
+            type="submit"
+            disabled={execute.isPending || !otp}
+          >
+            {execute.isPending ? 'Processing…' : 'Confirm transfer →'}
           </button>
         </div>
       </form>
     );
   }
 
+  // ── Form ──────────────────────────────────────────────────────────────────
   return (
-    <form onSubmit={handlePrepare} style={styles.form}>
-      <h3 style={styles.subTitle}>Send Money</h3>
+    <form onSubmit={handlePrepare} style={s.form}>
+      <StepBar current="form" />
 
-      <label style={styles.label}>
-        Recipient
+      <div style={s.fieldGroup}>
+        <label style={s.fieldLabel}>Recipient</label>
         <select
-          style={styles.input}
+          style={input}
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
         >
           <option value="">— Select beneficiary —</option>
           {beneficiaries.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name} ({b.iban})
-            </option>
+            <option key={b.id} value={b.id}>{b.name} ({b.iban})</option>
           ))}
         </select>
-      </label>
+      </div>
 
       <button
         type="button"
-        style={styles.addBtn}
+        style={s.addBtn}
         onClick={() => setShowAddForm((v) => !v)}
       >
         {showAddForm ? '− Cancel' : '+ Add new beneficiary'}
       </button>
 
       {showAddForm && (
-        <div style={styles.addForm}>
-          <p style={{ fontWeight: 600, margin: '0 0 8px' }}>New Beneficiary</p>
-          <input style={styles.input} placeholder="Full name *" value={newName} onChange={(e) => setNewName(e.target.value)} />
-          <input style={styles.input} placeholder="IBAN *" value={newIban} onChange={(e) => setNewIban(e.target.value)} />
-          <input style={styles.input} placeholder="BIC (optional)" value={newBic} onChange={(e) => setNewBic(e.target.value)} />
-          <input style={styles.input} placeholder="Country code (e.g. DE)" value={newCountry} onChange={(e) => setNewCountry(e.target.value)} />
+        <div style={s.addForm}>
+          <p style={{ fontWeight: 700, margin: '0 0 12px', fontSize: F.sm, color: C.textPrimary }}>
+            New Beneficiary
+          </p>
+          <input style={input} placeholder="Full name *" value={newName} onChange={(e) => setNewName(e.target.value)} />
+          <input style={input} placeholder="IBAN *" value={newIban} onChange={(e) => setNewIban(e.target.value)} />
+          <input style={input} placeholder="BIC (optional)" value={newBic} onChange={(e) => setNewBic(e.target.value)} />
+          <input style={input} placeholder="Country code (e.g. DE)" value={newCountry} onChange={(e) => setNewCountry(e.target.value)} />
           <button
             type="button"
-            style={{ ...styles.btn, background: '#059669' }}
+            style={{ ...btn, width: 'auto', background: C.success, color: '#fff' }}
             onClick={handleAddBeneficiary}
             disabled={addBeneficiary.isPending || !newName || !newIban}
           >
             {addBeneficiary.isPending ? 'Adding…' : 'Add Beneficiary'}
           </button>
-          {addBeneficiary.error && <p style={styles.error}>{(addBeneficiary.error as Error).message}</p>}
+          {addBeneficiary.error && <p style={s.error}>{(addBeneficiary.error as Error).message}</p>}
         </div>
       )}
 
-      <label style={styles.label}>
-        Amount (EUR)
-        <input
-          style={styles.input}
-          type="number"
-          min="0.01"
-          step="0.01"
-          placeholder="0.00"
-          value={amountEuros}
-          onChange={(e) => setAmountEuros(e.target.value)}
-        />
-      </label>
+      <div style={s.fieldGroup}>
+        <label style={s.fieldLabel}>Amount (EUR)</label>
+        <div style={s.amountWrapper}>
+          <span style={s.amountPrefix}>€</span>
+          <input
+            style={{ ...input, paddingLeft: 32 }}
+            type="number"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+            value={amountEuros}
+            onChange={(e) => setAmountEuros(e.target.value)}
+          />
+        </div>
+      </div>
 
-      <label style={styles.label}>
-        Reference (optional)
+      <div style={s.fieldGroup}>
+        <label style={s.fieldLabel}>Reference <span style={{ fontWeight: 400, color: C.textMuted }}>(optional)</span></label>
         <input
-          style={styles.input}
+          style={input}
           placeholder="Payment reference"
           value={reference}
           onChange={(e) => setReference(e.target.value)}
         />
-      </label>
+      </div>
 
-      {formError && <p style={styles.error}>{formError}</p>}
+      {formError && <p style={s.error}>{formError}</p>}
 
-      <button style={styles.btn} type="submit" disabled={prepare.isPending}>
-        {prepare.isPending ? 'Preparing…' : 'Review Transfer'}
+      <button
+        style={{ ...btn, background: prepare.isPending ? '#93c5fd' : C.primary, color: '#fff' }}
+        type="submit"
+        disabled={prepare.isPending}
+      >
+        {prepare.isPending ? 'Preparing…' : 'Review transfer →'}
       </button>
     </form>
   );
 }
 
-const styles: Record<string, React.CSSProperties> = {
-  form: { display: 'flex', flexDirection: 'column', gap: 10 },
-  subTitle: { fontSize: '0.95rem', fontWeight: 700, color: '#1a1a2e', margin: '0 0 4px' },
-  label: { display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem', fontWeight: 600, color: '#374151' },
-  input: {
-    padding: '0.5rem 0.75rem',
-    borderRadius: 6,
-    border: '1px solid #d1d5db',
-    fontSize: '0.9rem',
-    boxSizing: 'border-box' as const,
-    width: '100%',
-  },
-  btn: {
-    padding: '0.55rem 1.25rem',
-    borderRadius: 8,
-    border: 'none',
-    background: '#1d4ed8',
-    color: '#fff',
+const s: Record<string, React.CSSProperties> = {
+  form: { display: 'flex', flexDirection: 'column', gap: 14 },
+  fieldGroup: { display: 'flex', flexDirection: 'column', gap: 6 },
+  fieldLabel: { margin: 0, fontSize: F.sm, fontWeight: 600, color: C.textPrimary },
+  error: { color: C.error, fontSize: F.sm, margin: 0 },
+  amountWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
+  amountPrefix: {
+    position: 'absolute',
+    left: 14,
+    color: C.textSecondary,
+    fontSize: F.base,
     fontWeight: 600,
-    fontSize: '0.9rem',
-    cursor: 'pointer',
-    alignSelf: 'flex-start',
-  },
-  cancelBtn: {
-    padding: '0.55rem 1.25rem',
-    borderRadius: 8,
-    border: '1px solid #d1d5db',
-    background: '#fff',
-    color: '#374151',
-    fontWeight: 600,
-    fontSize: '0.9rem',
-    cursor: 'pointer',
+    pointerEvents: 'none',
+    zIndex: 1,
   },
   addBtn: {
     background: 'none',
-    border: 'none',
-    color: '#1d4ed8',
-    fontSize: '0.85rem',
+    border: `1px solid ${C.border}`,
+    borderRadius: radius.md,
+    color: C.primary,
+    fontSize: F.sm,
     cursor: 'pointer',
-    padding: '2px 0',
+    padding: '6px 14px',
     fontWeight: 600,
     alignSelf: 'flex-start',
   },
   addForm: {
-    padding: '12px',
-    background: '#f8fafc',
-    borderRadius: 8,
-    border: '1px solid #e2e8f0',
+    padding: '14px 16px',
+    background: C.bg,
+    borderRadius: radius.md,
+    border: `1px solid ${C.border}`,
     display: 'flex',
     flexDirection: 'column',
-    gap: 6,
+    gap: 10,
   },
-  summaryBox: {
-    background: '#f8fafc',
-    borderRadius: 8,
-    padding: '12px 14px',
+  summaryCard: {
+    background: C.bg,
+    borderRadius: radius.md,
+    padding: '16px 18px',
+    border: `1px solid ${C.border}`,
     display: 'flex',
     flexDirection: 'column',
-    gap: 6,
-    border: '1px solid #e2e8f0',
+    gap: 10,
   },
   summaryRow: {
     display: 'flex',
     justifyContent: 'space-between',
-    fontSize: '0.9rem',
-    color: '#374151',
+    alignItems: 'center',
   },
-  error: { color: '#dc2626', fontSize: '0.85rem', margin: '2px 0' },
+  summaryLabel: { fontSize: F.sm, color: C.textSecondary },
+  summaryValue: { fontSize: F.sm, fontWeight: 600, color: C.textPrimary },
+  summaryTotal: {
+    fontWeight: 700,
+    fontSize: F['2xl'],
+    borderTop: `1px solid ${C.border}`,
+    paddingTop: 12,
+    marginTop: 2,
+    color: C.textPrimary,
+  },
+  otpGroup: { display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' },
+  otpInput: {
+    height: 56,
+    width: 160,
+    borderRadius: radius.md,
+    border: `2px solid ${C.border}`,
+    textAlign: 'center',
+    fontSize: F['2xl'],
+    fontWeight: 700,
+    letterSpacing: '0.3em',
+    outline: 'none',
+    boxSizing: 'border-box',
+  },
   doneBox: {
-    padding: '16px',
-    background: '#f0fdf4',
-    borderRadius: 8,
-    border: '1px solid #bbf7d0',
     display: 'flex',
     flexDirection: 'column',
+    alignItems: 'center',
+    textAlign: 'center',
+    padding: '24px 16px',
+  },
+  doneTick: {
+    width: 56,
+    height: 56,
+    borderRadius: '50%',
+    background: C.successLight,
+    border: `2px solid ${C.success}`,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '1.5rem',
+    color: C.success,
+    fontWeight: 900,
   },
 };

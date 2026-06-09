@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { LifecycleStatus, VerificationStatus } from '@prisma/client';
 import { AuthService } from '../auth/auth.service';
 import { AdminLoginDto } from '../auth/dto/admin-login.dto';
@@ -16,6 +16,9 @@ export class AdminService {
   }
 
   getCustomers(stage?: string) {
+    if (stage && !Object.values(LifecycleStatus).includes(stage as LifecycleStatus)) {
+      throw new BadRequestException(`Invalid stage. Valid values: ${Object.values(LifecycleStatus).join(', ')}`);
+    }
     return this.prisma.customer.findMany({
       where: stage ? { lifecycleStatus: stage as LifecycleStatus } : {},
       orderBy: { createdAt: 'desc' },
@@ -27,6 +30,9 @@ export class AdminService {
   }
 
   getVerifications(status?: string) {
+    if (status && !Object.values(VerificationStatus).includes(status as VerificationStatus)) {
+      throw new BadRequestException(`Invalid status. Valid values: ${Object.values(VerificationStatus).join(', ')}`);
+    }
     return this.prisma.verification.findMany({
       where: status ? { status: status as VerificationStatus } : {},
       orderBy: { submittedAt: 'desc' },

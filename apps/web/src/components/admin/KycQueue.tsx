@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { API_BASE } from '../../api/client';
 import { useAuth } from '../../context/auth';
 import { useAdminVerifications, useApproveVerification, useRejectVerification } from '../../hooks/useAdmin';
 import type { AdminVerification } from '../../api/types';
@@ -106,6 +107,16 @@ function VerificationRow({
                 <div key={doc.id} style={styles.docRow}>
                   <span style={styles.docBadge}>{doc.documentType.replace(/_/g, ' ')}</span>
                   <span style={styles.docName}>{doc.fileName}</span>
+                  {doc.filePath && (
+                    <a
+                      href={`${API_BASE}${doc.filePath}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={styles.viewLink}
+                    >
+                      View ↗
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
@@ -225,7 +236,14 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     whiteSpace: 'nowrap' as const,
   },
-  docName: { fontSize: '0.82rem', color: '#555' },
+  docName: { fontSize: '0.82rem', color: '#555', flex: 1 },
+  viewLink: {
+    fontSize: '0.78rem',
+    color: '#1d4ed8',
+    fontWeight: 600,
+    textDecoration: 'none',
+    flexShrink: 0,
+  },
   actions: { display: 'flex', gap: 8, marginTop: 4 },
   approveBtn: {
     padding: '0.45rem 1rem',

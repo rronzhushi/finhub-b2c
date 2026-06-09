@@ -16,7 +16,6 @@ import { LifecycleService } from '../lifecycle/lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AcceptConsentDto } from './dto/accept-consent.dto';
 import { ApprovalDecision, ApproveVerificationDto } from './dto/approve-verification.dto';
-import { UploadDocumentDto } from './dto/upload-document.dto';
 
 @Injectable()
 export class OnboardingService {
@@ -52,7 +51,10 @@ export class OnboardingService {
     return verification;
   }
 
-  async uploadDocument(verificationId: string, dto: UploadDocumentDto) {
+  async uploadDocument(
+    verificationId: string,
+    data: { documentType: string; file: Express.Multer.File },
+  ) {
     const verification = await this.prisma.verification.findUnique({
       where: { verificationId },
       include: { customer: true },
@@ -61,14 +63,15 @@ export class OnboardingService {
       throw new NotFoundException(`Verification ${verificationId} not found`);
     }
 
-    const documentType = this.normalizeDocumentType(dto.documentType);
+    const documentType = this.normalizeDocumentType(data.documentType);
 
     const doc = await this.prisma.document.create({
       data: {
         id: randomUUID(),
         verificationId,
         documentType,
-        fileName: dto.fileName,
+        fileName: data.file.originalname,
+        filePath: `/uploads/${data.file.filename}`,
       },
     });
 
@@ -85,6 +88,7 @@ export class OnboardingService {
       customerId: verification.customerId,
       documentType: doc.documentType,
       fileName: doc.fileName,
+      filePath: doc.filePath,
       status: 'UPLOADED',
       uploadedAt: doc.uploadedAt.toISOString(),
       message: 'Document uploaded successfully',

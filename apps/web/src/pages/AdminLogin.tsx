@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/auth';
+import { C, F, btn, input, radius, shadow } from '../styles/design';
 
 export function AdminLogin() {
   const { login } = useAuth();
@@ -33,61 +34,137 @@ export function AdminLogin() {
   return (
     <main style={styles.page}>
       <div style={styles.card}>
-        <h1 style={styles.title}>FinHub</h1>
-        <p style={styles.subtitle}>Admin login</p>
+        <div style={styles.logoRow}>
+          <span style={styles.logo}>FinHub</span>
+          <span style={styles.adminChip}>Admin</span>
+        </div>
+        <h2 style={styles.heading}>Admin sign in</h2>
+        <p style={styles.sub}>Internal access only.</p>
+
         <form onSubmit={handleSubmit} style={styles.form}>
-          <label style={styles.label}>Email
+          <div style={styles.field}>
+            <label style={styles.label}>Email address</label>
             <input
-              style={styles.input}
+              style={input}
               type="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@finhub.dev"
               required
               autoFocus
             />
-          </label>
-          <label style={styles.label}>Password
+          </div>
+          <div style={styles.field}>
+            <label style={styles.label}>Password</label>
             <input
-              style={styles.input}
+              style={input}
               type="password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Admin1234!"
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
               required
             />
-          </label>
-          <label style={styles.label}>Tenant ID
+          </div>
+          <div style={styles.field}>
+            <label style={styles.label}>
+              Tenant ID{' '}
+              <span style={{ fontWeight: 400, color: C.textMuted }}>(pre-filled)</span>
+            </label>
             <input
-              style={styles.input}
+              style={{ ...input, background: '#f9fafb', color: C.textSecondary }}
               type="text"
               value={tenantId}
-              onChange={e => setTenantId(e.target.value)}
+              onChange={(e) => setTenantId(e.target.value)}
               required
             />
-          </label>
-          {error && <p style={styles.error}>{error}</p>}
-          <button style={styles.button} type="submit" disabled={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
+          </div>
+
+          {error && (
+            <div style={styles.errorBox}>
+              <span style={styles.errorText}>{error}</span>
+            </div>
+          )}
+
+          <button
+            style={{ ...btn, background: loading ? '#c4b5fd' : C.purple, color: '#fff', marginTop: 4 }}
+            type="submit"
+            disabled={loading}
+          >
+            {loading ? 'Signing in…' : 'Sign in as admin'}
           </button>
         </form>
-        <p style={styles.link}>
-          Customer? <a href="/login">Customer login →</a>
+
+        <p style={styles.footer}>
+          Customer?{' '}
+          <a href="/login" style={styles.link}>
+            Go to customer login →
+          </a>
         </p>
       </div>
     </main>
   );
 }
 
-const styles = {
-  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f4ff' },
-  card: { background: '#fff', borderRadius: 12, padding: '2.5rem 2rem', width: '100%', maxWidth: 380, boxShadow: '0 2px 16px rgba(0,0,0,0.08)' },
-  title: { margin: 0, fontSize: '1.6rem', fontWeight: 700, color: '#1a1a2e' },
-  subtitle: { margin: '0.25rem 0 1.5rem', color: '#666', fontSize: '0.9rem' },
-  form: { display: 'flex', flexDirection: 'column' as const, gap: '1rem' },
-  label: { display: 'flex', flexDirection: 'column' as const, gap: '0.35rem', fontSize: '0.85rem', fontWeight: 600, color: '#444' },
-  input: { padding: '0.6rem 0.75rem', borderRadius: 8, border: '1px solid #ddd', fontSize: '0.95rem', outline: 'none' },
-  error: { margin: 0, color: '#c0392b', fontSize: '0.85rem', background: '#fdf0f0', padding: '0.5rem 0.75rem', borderRadius: 6 },
-  button: { marginTop: '0.5rem', padding: '0.7rem', borderRadius: 8, border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 600, fontSize: '0.95rem', cursor: 'pointer' },
-  link: { marginTop: '1.25rem', textAlign: 'center' as const, fontSize: '0.85rem', color: '#888' },
+const styles: Record<string, React.CSSProperties> = {
+  page: {
+    minHeight: '100vh',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: C.bg,
+    padding: 16,
+  },
+  card: {
+    background: C.surface,
+    borderRadius: radius.xl,
+    padding: '40px 40px 32px',
+    width: '100%',
+    maxWidth: 420,
+    boxShadow: shadow.md,
+  },
+  logoRow: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 },
+  logo: {
+    fontSize: F['2xl'],
+    fontWeight: 800,
+    color: C.purple,
+    letterSpacing: '-0.02em',
+  },
+  adminChip: {
+    padding: '3px 10px',
+    borderRadius: 99,
+    background: C.purpleLight,
+    color: C.purple,
+    fontSize: F.xs,
+    fontWeight: 700,
+    letterSpacing: '0.04em',
+    textTransform: 'uppercase',
+  },
+  heading: {
+    margin: '0 0 6px',
+    fontSize: F.xl,
+    fontWeight: 700,
+    color: C.textPrimary,
+  },
+  sub: {
+    margin: '0 0 28px',
+    fontSize: F.sm,
+    color: C.textSecondary,
+  },
+  form: { display: 'flex', flexDirection: 'column', gap: 16 },
+  field: { display: 'flex', flexDirection: 'column', gap: 6 },
+  label: { fontSize: F.sm, fontWeight: 600, color: C.textPrimary },
+  errorBox: {
+    padding: '12px 14px',
+    background: C.errorLight,
+    border: `1px solid #fca5a5`,
+    borderRadius: radius.md,
+  },
+  errorText: { fontSize: F.sm, color: C.error },
+  footer: {
+    marginTop: 24,
+    textAlign: 'center',
+    fontSize: F.sm,
+    color: C.textMuted,
+  },
+  link: { color: C.purple, textDecoration: 'none', fontWeight: 600 },
 };

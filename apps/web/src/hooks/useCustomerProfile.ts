@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '../api/client';
+import { apiUpload, apiFetch } from '../api/client';
 import type { CustomerProfile, Verification } from '../api/types';
 
 export function useCustomerProfile(customerId: string) {
@@ -25,11 +25,12 @@ export function useInitVerification(customerId: string) {
 export function useUploadDocument(verificationId: string, customerId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { documentType: string; fileName: string; mimeType: string }) =>
-      apiFetch(`/verifications/${verificationId}/documents`, {
-        method: 'POST',
-        body: JSON.stringify(body),
-      }),
+    mutationFn: ({ documentType, file }: { documentType: string; file: File }) => {
+      const fd = new FormData();
+      fd.append('documentType', documentType);
+      fd.append('file', file);
+      return apiUpload(`/verifications/${verificationId}/documents`, fd);
+    },
     onSuccess: () =>
       qc.invalidateQueries({ queryKey: ['customer', customerId, 'profile'] }),
   });
