@@ -1,56 +1,34 @@
-import { useQuery } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './context/auth';
+import { AdminDashboard } from './pages/AdminDashboard';
+import { AdminLogin } from './pages/AdminLogin';
+import { CustomerDashboard } from './pages/CustomerDashboard';
+import { CustomerLogin } from './pages/CustomerLogin';
+import { ProtectedRoute } from './router/ProtectedRoute';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3333';
-
-type Health = { status: string; timestamp: string };
-
-async function fetchHealth(): Promise<Health> {
-  const res = await fetch(`${API_URL}/health`);
-  if (!res.ok) throw new Error(`API returned ${res.status}`);
-  return res.json();
+function RootRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
+  if (user?.role === 'CUSTOMER') return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/login" replace />;
 }
 
 export function App() {
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-  });
-
   return (
-    <main
-      style={{
-        fontFamily: 'system-ui, sans-serif',
-        maxWidth: 520,
-        margin: '4rem auto',
-        padding: '0 1rem',
-      }}
-    >
-      <h1>FinHub B2C</h1>
-      <p>Phase 0 — frontend ↔ backend health check.</p>
+    <Routes>
+      <Route path="/" element={<RootRedirect />} />
+      <Route path="/login" element={<CustomerLogin />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
 
-      <section
-        style={{
-          border: '1px solid #ddd',
-          borderRadius: 8,
-          padding: '1rem 1.25rem',
-          marginTop: '1rem',
-        }}
-      >
-        <strong>API health</strong>
-        <div style={{ marginTop: '0.5rem' }}>
-          {isLoading && <span>Checking…</span>}
-          {isError && (
-            <span style={{ color: '#c0392b' }}>
-              Error: {(error as Error).message}
-            </span>
-          )}
-          {data && (
-            <span style={{ color: '#27ae60' }}>
-              {data.status} — {new Date(data.timestamp).toLocaleTimeString()}
-            </span>
-          )}
-        </div>
-      </section>
-    </main>
+      <Route element={<ProtectedRoute requiredRole="CUSTOMER" />}>
+        <Route path="/dashboard" element={<CustomerDashboard />} />
+      </Route>
+
+      <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
+      </Route>
+
+      <Route path="*" element={<RootRedirect />} />
+    </Routes>
   );
 }
