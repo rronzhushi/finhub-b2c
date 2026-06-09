@@ -9,9 +9,11 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { AdminGuard } from '../auth/guards/admin.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BffResponseInterceptor } from '../common/interceptors/bff-response.interceptor';
-import { ApproveVerificationDto } from './dto/approve-verification.dto';
+import { ApprovalDecision, ApproveVerificationDto } from './dto/approve-verification.dto';
+import { RejectVerificationDto } from './dto/reject-verification.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { OnboardingService } from './onboarding.service';
 
@@ -34,12 +36,28 @@ export class VerificationController {
   }
 
   @Post(':verificationId/approve')
+  @UseGuards(AdminGuard)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Approve or reject KYC verification — requires PENDING_VERIFICATION' })
+  @ApiOperation({ summary: 'Approve KYC — requires PENDING_VERIFICATION; admin only' })
   approveVerification(
     @Param('verificationId') verificationId: string,
     @Body() dto: ApproveVerificationDto,
   ) {
     return this.onboardingService.approveVerification(verificationId, dto);
+  }
+
+  @Post(':verificationId/reject')
+  @UseGuards(AdminGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reject KYC — requires PENDING_VERIFICATION; admin only; reviewNote stored' })
+  rejectVerification(
+    @Param('verificationId') verificationId: string,
+    @Body() dto: RejectVerificationDto,
+  ) {
+    return this.onboardingService.approveVerification(verificationId, {
+      status: ApprovalDecision.REJECTED,
+      userId: dto.userId,
+      comment: dto.reviewNote,
+    });
   }
 }

@@ -3,12 +3,12 @@ import { IsNotEmpty, IsObject, IsString } from 'class-validator';
 export class ExecuteTransferDto {
   @IsString()
   @IsNotEmpty()
-  preparedOrderId: string;
+  preparedOrderId!: string;
 
   @IsString()
   @IsNotEmpty()
-  confirmationCode: string;
+  confirmationCode!: string;
 
   @IsObject()
-  consentConfirmation: { otp: string; approved: boolean };
+  consentConfirmation!: { otp: string; approved: boolean };
 }

@@ -6,10 +6,10 @@ export class AddBeneficiaryDto {
   partyType?: string;
 
   @IsString()
-  name: string;
+  name!: string;
 
   @IsString()
-  iban: string;
+  iban!: string;
 
   @IsString()
   @IsOptional()

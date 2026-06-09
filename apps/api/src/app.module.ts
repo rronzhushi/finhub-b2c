@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CustomerModule } from './customer/customer.module';
 import { FintransModule } from './fintrans/fintrans.module';
@@ -20,6 +21,7 @@ import { WalletsModule } from './wallets/wallets.module';
     OnboardingModule,
     FintransModule,
     WalletsModule,
+    AdminModule,
   ],
 })
 export class AppModule {}
