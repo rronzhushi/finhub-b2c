@@ -132,6 +132,7 @@ model Document {
   verificationId String
   documentType   DocumentType
   fileName       String
+  filePath       String?
   uploadedAt     DateTime     @default(now())
 
   verification Verification @relation(fields: [verificationId], references: [verificationId])
@@ -194,8 +195,9 @@ model Transaction {
   status          TxnStatus    @default(PREPARED)
   beneficiaryId   String?
   beneficiaryName String?
-  beneficiaryIban String?
-  reference       String?
+  beneficiaryIban   String?
+  receiverAccountId String?
+  reference         String?
   validUntil      DateTime?
   createdAt       DateTime     @default(now())
   executedAt      DateTime?

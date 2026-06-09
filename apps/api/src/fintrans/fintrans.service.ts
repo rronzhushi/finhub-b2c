@@ -76,6 +76,10 @@ export class FintransService {
 
     const validUntil = new Date(Date.now() + 5 * 60 * 1000);
 
+    const receiverWallet = await this.prisma.wallet.findFirst({
+      where: { iban: beneficiary.iban },
+    });
+
     const txn = await this.prisma.transaction.create({
       data: {
         id: randomUUID(),
@@ -90,6 +94,7 @@ export class FintransService {
         beneficiaryId: beneficiary.id,
         beneficiaryName: beneficiary.name,
         beneficiaryIban: beneficiary.iban,
+        receiverAccountId: receiverWallet?.accountId ?? null,
         reference: dto.reference,
         validUntil,
       },
@@ -127,7 +132,20 @@ export class FintransService {
     const now = new Date();
     const debit = txn.amountMinor + txn.feesMinor;
 
-    const [updatedTxn, updatedWallet] = await this.prisma.$transaction([
+    const receiverWallet = txn.receiverAccountId
+      ? await this.prisma.wallet.findUnique({ where: { accountId: txn.receiverAccountId } })
+      : null;
+
+    const senderWallet = await this.prisma.wallet.findUnique({ where: { accountId } });
+
+    const senderCustomer = senderWallet
+      ? await this.prisma.customer.findUnique({ where: { customerId: senderWallet.customerId } })
+      : null;
+    const senderName = senderCustomer
+      ? `${senderCustomer.firstName} ${senderCustomer.lastName}`
+      : null;
+
+    const ops: any[] = [
       this.prisma.transaction.update({
         where: { id: txn.id },
         data: { status: TxnStatus.COMPLETED, executedAt: now },
@@ -136,7 +154,63 @@ export class FintransService {
         where: { accountId },
         data: { balanceMinor: { decrement: debit } },
       }),
-    ]);
+    ];
+
+    if (receiverWallet) {
+      ops.push(
+        this.prisma.wallet.update({
+          where: { accountId: receiverWallet.accountId },
+          data: { balanceMinor: { increment: txn.amountMinor } },
+        }),
+        this.prisma.transaction.create({
+          data: {
+            id: randomUUID(),
+            accountId: receiverWallet.accountId,
+            type: TxnType.TRANSFER,
+            direction: TxnDirection.IN,
+            amountMinor: txn.amountMinor,
+            feesMinor: 0,
+            currency: txn.currency,
+            scale: txn.scale,
+            status: TxnStatus.COMPLETED,
+            beneficiaryName: senderName,
+            beneficiaryIban: senderWallet?.iban ?? null,
+            reference: txn.reference,
+            executedAt: now,
+          },
+        }),
+      );
+    }
+
+    const results = await this.prisma.$transaction(ops);
+    const updatedTxn = results[0] as { id: string; executedAt: Date | null };
+    const updatedSenderWallet = results[1] as NonNullable<typeof senderWallet>;
+
+    const balanceUpdates: Array<{
+      accountId: string;
+      newBalance: { value: string; currency: string; scale: number };
+    }> = [
+      {
+        accountId,
+        newBalance: {
+          value: String(updatedSenderWallet.balanceMinor),
+          currency: updatedSenderWallet.currency,
+          scale: updatedSenderWallet.scale,
+        },
+      },
+    ];
+
+    if (receiverWallet) {
+      const updatedReceiverWallet = results[2] as typeof receiverWallet;
+      balanceUpdates.push({
+        accountId: receiverWallet.accountId,
+        newBalance: {
+          value: String(updatedReceiverWallet.balanceMinor),
+          currency: updatedReceiverWallet.currency,
+          scale: updatedReceiverWallet.scale,
+        },
+      });
+    }
 
     return {
       success: true,
@@ -144,16 +218,7 @@ export class FintransService {
       preparedOrderId: updatedTxn.id,
       status: 'COMPLETED',
       executedAt: updatedTxn.executedAt,
-      balanceUpdates: [
-        {
-          accountId,
-          newBalance: {
-            value: String(updatedWallet.balanceMinor),
-            currency: updatedWallet.currency,
-            scale: updatedWallet.scale,
-          },
-        },
-      ],
+      balanceUpdates,
     };
   }
 
