@@ -45,7 +45,7 @@ pnpm dev:api
 pnpm dev:web
 ```
 
-## Getting started (Phase 1 + 2 — DB schema + Auth)
+## Getting started — full setup
 
 After running Phase 0 steps above:
 
@@ -53,11 +53,22 @@ After running Phase 0 steps above:
 # Apply migrations (creates all tables)
 pnpm prisma:migrate
 
-# Seed the database (creates default admin account)
+# Seed the database (admin + 5 test customers across all lifecycle stages)
 pnpm db:seed
 
 # API is now ready — Swagger at http://localhost:3333/docs
 ```
+
+## Demo credentials
+
+| Role | Email | Password | Notes |
+|------|-------|----------|-------|
+| Admin | `admin@finhub.dev` | `Admin1234!` | tenantId: `finhub` |
+| Customer | `jane.doe@example.test` | `Test1234!` | ACTIVE — wallet `acc-0001`, €15,430.75 |
+| Customer | `marcus.jensen@example.test` | `Test1234!` | PENDING_VERIFICATION — KYC queue |
+| Customer | `elena.petrova@example.test` | `Test1234!` | KYC_APPROVED — partial consents |
+| Customer | `tomas.berg@example.test` | `Test1234!` | REGISTERED — clean slate |
+| Customer | `aisha.khan@example.test` | `Test1234!` | ACTIVE — wallet `acc-0005`, €8,720.50 |
 
 ### Admin login
 
@@ -97,7 +108,11 @@ you have the IDs from a prior registration or registration response.
 
 ## Build progress
 
-- **Phase 0 — Scaffold & infra:** ✅ done (monorepo, Postgres, health check FE→BE).
-- **Phase 1 — Prisma schema & migrations:** ✅ done (all models, enums, migration applied).
-- **Phase 2 — Auth + sessions:** ✅ done (registration, JWT login for customer + admin, BFF envelope, Swagger at /docs).
-- Phases 3–10: pending (see `IMPLEMENTATION_PLAN.md`).
+- **Phase 0 — Scaffold & infra:** ✅ done
+- **Phase 1 — Prisma schema & migrations:** ✅ done
+- **Phase 2 — Auth + sessions:** ✅ done (registration, JWT login, BFF envelope, Swagger)
+- **Phase 3 — Onboarding lifecycle:** ✅ done (state machine, KYC flow, consent tracking, activation)
+- **Phase 4 — Financial operations:** ✅ done (ACTIVE guard, balance, beneficiaries, prepare/execute, order history)
+- **Phase 5 — Admin endpoints:** ✅ done (admin login, customer pipeline, KYC queue, approve/reject)
+- **Phase 6 — Seed data:** ✅ done (5 customers across all lifecycle stages, integer minor-unit balances)
+- Phases 7–10: pending (see `IMPLEMENTATION_PLAN.md`).

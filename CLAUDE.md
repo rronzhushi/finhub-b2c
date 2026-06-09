@@ -5,7 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build progress
 
 - **Phase 0 — Scaffold & infra:** ✅ complete. pnpm monorepo (`apps/api` NestJS, `apps/web` Vite React), `docker-compose.yml` (Postgres 16), `.env.example`, README skeleton, `prompts/` folder, and a `GET /health` endpoint that the web app calls via React Query (verified end-to-end). **Note:** API runs on port **3333** (3001 was occupied locally).
-- **Phases 1–10:** pending — see `IMPLEMENTATION_PLAN.md` §4.
+- **Phase 1 — Prisma schema & migrations:** ✅ complete. All models (Customer, Wallet, Verification, Document, Consent, Transaction, Beneficiary, Admin), enums (LifecycleStatus, ConsentType, WalletStatus, TxnType…), migration applied.
+- **Phase 2 — Auth + sessions:** ✅ complete. Admin login (`POST /api/auth/login`), customer registration + login, JWT with `role` claim, BFF envelope interceptor, Swagger at `/docs`.
+- **Phase 3 — Onboarding lifecycle:** ✅ complete. State machine service (13 tests), verification init/upload/approve/reject, consent acceptance, activation, `@Controller` guards, lifecycle transitions via `LifecycleService`.
+- **Phase 4 — Financial operations:** ✅ complete. `ActiveAccountGuard` (single class-level guard on all `/fintrans/*`), balance, beneficiaries, prepare/execute transfer (integer minor units, OTP 123456), order history. 8 tests including rejection proof.
+- **Phase 5 — Admin endpoints:** ✅ complete. `AdminGuard` (role ADMIN), `POST /admin/sessions`, customer pipeline, KYC queue, cross-customer wallets/transactions, approve/reject endpoints through lifecycle service.
+- **Phase 6 — Seed data:** ✅ complete. `prisma/seed.ts` seeds admin + 5 test customers verbatim from `finhub-test-data.json` (all lifecycle stages, integer minor-unit balances, cards skipped).
+- **Phases 7–10:** pending — see `IMPLEMENTATION_PLAN.md` §4.
 
 ## Current state
 
@@ -49,8 +55,9 @@ These are easy to get wrong and are the difference between "understood the contr
 From the repo root (after `cp .env.example .env` and `pnpm install`):
 
 - `pnpm db:up` — start Postgres (`docker compose up -d`); `pnpm db:down` to stop.
-- `pnpm dev:api` — run the NestJS api in watch mode (health check at `http://localhost:3333/health`).
+- `pnpm prisma:migrate` — apply Prisma migrations (`prisma migrate dev`).
+- `pnpm db:seed` — seed admin + 5 test customers (idempotent — safe to re-run).
+- `pnpm dev:api` — run the NestJS API in watch mode; health check at `http://localhost:3333/health`, Swagger at `http://localhost:3333/docs`.
 - `pnpm dev:web` — run the Vite web dev server (`http://localhost:5173`).
 - `pnpm --filter api build` / `pnpm --filter web build` — production builds.
-
-Prisma migrate + seed commands will be added here in Phase 1+.
+- `pnpm prisma:studio` — open Prisma Studio at `http://localhost:5555`.
