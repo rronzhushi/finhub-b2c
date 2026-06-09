@@ -4,6 +4,7 @@ export interface AuthUser {
   token: string;
   role: 'ADMIN' | 'CUSTOMER';
   email: string;
+  sub: string;
   customerId?: string;
   userId?: string;
 }
@@ -31,6 +32,7 @@ function tokenToUser(token: string): AuthUser | null {
     token,
     role: payload.role as 'ADMIN' | 'CUSTOMER',
     email: payload.email as string,
+    sub: payload.sub as string,
     customerId: payload.customerId as string | undefined,
     userId: payload.userId as string | undefined,
   };

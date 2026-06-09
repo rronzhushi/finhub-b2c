@@ -24,6 +24,13 @@ export function WalletSection({ customerId }: { customerId: string }) {
         <div style={styles.ibanRow}>
           <span style={styles.ibanLabel}>IBAN</span>
           <span style={styles.iban}>{ibanFormatted}</span>
+          <button
+            style={styles.copyBtn}
+            onClick={() => navigator.clipboard.writeText(wallet.iban)}
+            title="Copy IBAN"
+          >
+            Copy
+          </button>
         </div>
       </div>
 
@@ -58,7 +65,18 @@ const styles: Record<string, React.CSSProperties> = {
   balance: { fontSize: '2rem', fontWeight: 800, marginBottom: 16 },
   ibanRow: { display: 'flex', alignItems: 'center', gap: 10 },
   ibanLabel: { fontSize: '0.75rem', opacity: 0.7, textTransform: 'uppercase', letterSpacing: '0.06em' },
-  iban: { fontSize: '0.88rem', fontFamily: 'monospace', letterSpacing: '0.05em' },
+  iban: { fontSize: '0.88rem', fontFamily: 'monospace', letterSpacing: '0.05em', flex: 1 },
+  copyBtn: {
+    padding: '2px 10px',
+    borderRadius: 6,
+    border: '1px solid rgba(255,255,255,0.4)',
+    background: 'rgba(255,255,255,0.15)',
+    color: '#fff',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
   section: {
     background: '#fff',
     borderRadius: 10,

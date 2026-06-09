@@ -53,7 +53,7 @@ function VerificationRow({
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  const adminId = user?.email ?? 'admin';
+  const adminId = user?.sub ?? user?.email ?? 'admin';
 
   function handleApprove() {
     setActionError('');
