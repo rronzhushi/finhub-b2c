@@ -1,0 +1,204 @@
+// FinHub B2C — Prisma schema
+// Money is ALWAYS stored as integer minor units (Int) + currency + scale.
+// The lifecycle state machine (LifecycleStatus) is the spine; consents are
+// tracked separately in a per-(customer,type) table.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum LifecycleStatus {
+  REGISTERED
+  PENDING_VERIFICATION
+  KYC_APPROVED
+  KYC_REJECTED
+  ACTIVE
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ConsentSummary {
+  NONE
+  PARTIAL
+  ALL_ACCEPTED
+}
+
+enum ConsentType {
+  TERMS_AND_CONDITIONS
+  PRIVACY_POLICY
+  DATA_PROCESSING
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DocumentType {
+  PASSPORT
+  ID_CARD
+  DRIVERS_LICENSE
+  PROOF_OF_ADDRESS
+}
+
+enum WalletStatus {
+  INACTIVE
+  ACTIVE
+  SUSPENDED
+}
+
+enum TxnType {
+  TRANSFER
+  DEPOSIT
+  WITHDRAWAL
+}
+
+enum TxnDirection {
+  IN
+  OUT
+}
+
+enum TxnStatus {
+  PREPARED
+  COMPLETED
+  FAILED
+}
+
+// ---------- Models ----------
+
+model Customer {
+  customerId      String          @id
+  userId          String          @unique
+  email           String          @unique
+  passwordHash    String
+  firstName       String
+  lastName        String
+  dateOfBirth     DateTime
+  gender          String?
+  nationality     String
+  placeOfBirth    String?
+  phone           String?
+  lifecycleStatus LifecycleStatus @default(REGISTERED)
+  kycStatus       KycStatus       @default(NOT_STARTED)
+  consentSummary  ConsentSummary  @default(NONE)
+  categoryId      String
+  createdAt       DateTime        @default(now())
+
+  verifications Verification[]
+  consents      Consent[]
+  wallet        Wallet?
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  tenantId     String?
+  createdAt    DateTime @default(now())
+}
+
+model Verification {
+  verificationId   String             @id
+  customerId       String
+  type             String             @default("IDENTITY_VERIFICATION")
+  verificationType String             @default("KYC")
+  status           VerificationStatus @default(PENDING)
+  reviewedBy       String?
+  reviewNote       String?
+  approvalLevel    String?
+  submittedAt      DateTime           @default(now())
+  reviewedAt       DateTime?
+
+  customer  Customer   @relation(fields: [customerId], references: [customerId])
+  documents Document[]
+}
+
+model Document {
+  id             String       @id
+  verificationId String
+  documentType   DocumentType
+  fileName       String
+  uploadedAt     DateTime     @default(now())
+
+  verification Verification @relation(fields: [verificationId], references: [verificationId])
+}
+
+model Consent {
+  id         String      @id @default(uuid())
+  customerId String
+  type       ConsentType
+  accepted   Boolean     @default(false)
+  version    String?
+  acceptedAt DateTime?
+
+  customer Customer @relation(fields: [customerId], references: [customerId])
+
+  @@unique([customerId, type])
+}
+
+model Wallet {
+  walletId     String       @id
+  accountId    String       @unique
+  customerId   String       @unique
+  iban         String
+  currency     String       @default("EUR")
+  balanceMinor Int          @default(0)
+  scale        Int          @default(2)
+  status       WalletStatus @default(INACTIVE)
+  createdAt    DateTime     @default(now())
+
+  customer      Customer      @relation(fields: [customerId], references: [customerId])
+  beneficiaries Beneficiary[]
+  transactions  Transaction[]
+}
+
+model Beneficiary {
+  id          String   @id @default(uuid())
+  accountId   String
+  partyType   String   @default("INDIVIDUAL")
+  name        String
+  iban        String
+  bic         String?
+  bankName    String?
+  country     String?
+  currency    String   @default("EUR")
+  purposeCode String?
+  createdAt   DateTime @default(now())
+
+  wallet Wallet @relation(fields: [accountId], references: [accountId])
+}
+
+model Transaction {
+  id              String       @id
+  accountId       String
+  type            TxnType
+  direction       TxnDirection?
+  amountMinor     Int
+  feesMinor       Int          @default(0)
+  currency        String       @default("EUR")
+  scale           Int          @default(2)
+  status          TxnStatus    @default(PREPARED)
+  beneficiaryId   String?
+  beneficiaryName String?
+  beneficiaryIban String?
+  reference       String?
+  validUntil      DateTime?
+  createdAt       DateTime     @default(now())
+  executedAt      DateTime?
+
+  wallet Wallet @relation(fields: [accountId], references: [accountId])
+}

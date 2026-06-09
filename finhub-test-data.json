@@ -1,0 +1,686 @@
+{
+  "_meta": {
+    "purpose": "FinHub B2C BaaS test data for admin + customer dashboards. Matches finhub-openapi.json (Business BFF API).",
+    "wrappers": {
+      "bff": "{ code, data, message } for /api/v2.1/* and /api/auth/*",
+      "fincard": "{ success, code, msg, data } for /api/v2.1/fincard/virtual/*"
+    },
+    "usage": "Use as Prism overrides / MSW handler responses, or seed a mock DB. Switch baseUrl+tenantId to the real sandbox tenant when credentials arrive.",
+    "scenario": "5 customers across the lifecycle. cust_001 (ACTIVE) = full customer-dashboard demo. cust_002 (PENDING KYC) = admin review queue."
+  },
+  "config": {
+    "baseUrl": "https://sandbox.finhub.cloud",
+    "tenantId": "REPLACE_WITH_REAL_TENANT_ID",
+    "headers": {
+      "Content-Type": "application/json",
+      "X-Tenant-ID": "{{tenantId}}",
+      "Authorization": "Bearer {{token}}"
+    }
+  },
+  "auth": {
+    "adminLogin": {
+      "_endpoint": "POST /api/auth/login",
+      "request": {
+        "email": "admin@finhub.cloud",
+        "password": "Admin123!",
+        "tenantId": "{{tenantId}}"
+      },
+      "response": {
+        "code": 200,
+        "message": "Success",
+        "data": {
+          "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.ADMIN.sample",
+          "refreshToken": "refresh-admin-sample",
+          "expiresIn": 3600,
+          "tokenType": "Bearer"
+        }
+      }
+    },
+    "customerLogin": {
+      "_endpoint": "POST /api/v2.1/customer/individual/{customerId}/users/{userId}/sessions",
+      "request": {
+        "username": "jane.doe@example.test",
+        "password": "SecurePass123!"
+      },
+      "response": {
+        "code": 200,
+        "message": "Session created successfully",
+        "data": {
+          "success": true,
+          "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.CUST.sample",
+          "refreshToken": "refresh-cust-sample",
+          "sessionId": "3c13a5ab-5e26-4372-9a85-1b2eb323c592",
+          "expiresAt": "2026-06-08T20:49:32.000Z",
+          "expiresIn": 3600
+        }
+      }
+    }
+  },
+  "admin": {
+    "user": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "email": "admin@finhub.cloud",
+      "roles": [
+        "ADMIN",
+        "COMPLIANCE_OFFICER"
+      ],
+      "tenantId": "{{tenantId}}"
+    },
+    "consentTemplates": {
+      "_endpoint": "GET /api/v2.1/admin/consents",
+      "response": {
+        "code": 200,
+        "message": "Success",
+        "data": [
+          {
+            "id": "ct-terms-001",
+            "consentType": "TERMS_AND_CONDITIONS",
+            "version": "1.0",
+            "active": true
+          },
+          {
+            "id": "ct-privacy-001",
+            "consentType": "PRIVACY_POLICY",
+            "version": "1.0",
+            "active": true
+          },
+          {
+            "id": "ct-data-001",
+            "consentType": "DATA_PROCESSING",
+            "version": "1.0",
+            "active": true
+          }
+        ]
+      }
+    }
+  },
+  "customers": {
+    "_endpoint_register": "POST /api/v2.1/customer/individual/registration",
+    "_endpoint_activate": "POST /api/v2.1/customer/individual/{customerId}/activation",
+    "list": [
+      {
+        "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+        "userId": "22222222-0001-4444-8555-666666666666",
+        "status": "ACTIVE",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "email": "jane.doe@example.test",
+        "phone": "+37061234501",
+        "dateOfBirth": "1990-05-15T00:00:00.000Z",
+        "gender": "FEMALE",
+        "nationality": "LT",
+        "placeOfBirth": "Vilnius",
+        "customerCategory": {
+          "id": "fs-cat-b2c-low-001"
+        },
+        "roleIds": [
+          "ACCOUNT_OWNER",
+          "USER"
+        ],
+        "kyc": "APPROVED",
+        "consents": "ALL_ACCEPTED",
+        "createdAt": "2026-05-01T09:00:00Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0002-4ccc-8ddd-eeeeeeeeeeee",
+        "userId": "22222222-0002-4444-8555-666666666666",
+        "status": "PENDING_VERIFICATION",
+        "firstName": "Marcus",
+        "lastName": "Jensen",
+        "email": "marcus.jensen@example.test",
+        "phone": "+37061234502",
+        "dateOfBirth": "1988-02-10T00:00:00.000Z",
+        "gender": "MALE",
+        "nationality": "DK",
+        "placeOfBirth": "Copenhagen",
+        "customerCategory": {
+          "id": "fs-cat-b2c-med-001"
+        },
+        "roleIds": [
+          "ACCOUNT_OWNER"
+        ],
+        "kyc": "PENDING",
+        "consents": "NONE",
+        "createdAt": "2026-06-05T11:30:00Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0003-4ccc-8ddd-eeeeeeeeeeee",
+        "userId": "22222222-0003-4444-8555-666666666666",
+        "status": "KYC_APPROVED",
+        "firstName": "Elena",
+        "lastName": "Petrova",
+        "email": "elena.petrova@example.test",
+        "phone": "+37061234503",
+        "dateOfBirth": "1995-11-22T00:00:00.000Z",
+        "gender": "FEMALE",
+        "nationality": "BG",
+        "placeOfBirth": "Sofia",
+        "customerCategory": {
+          "id": "fs-cat-b2c-low-001"
+        },
+        "roleIds": [
+          "ACCOUNT_OWNER"
+        ],
+        "kyc": "APPROVED",
+        "consents": "PARTIAL",
+        "createdAt": "2026-06-03T14:10:00Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0004-4ccc-8ddd-eeeeeeeeeeee",
+        "userId": "22222222-0004-4444-8555-666666666666",
+        "status": "REGISTERED",
+        "firstName": "Tomas",
+        "lastName": "Berg",
+        "email": "tomas.berg@example.test",
+        "phone": "+37061234504",
+        "dateOfBirth": "1992-07-30T00:00:00.000Z",
+        "gender": "MALE",
+        "nationality": "SE",
+        "placeOfBirth": "Stockholm",
+        "customerCategory": {
+          "id": "fs-cat-b2c-low-001"
+        },
+        "roleIds": [
+          "ACCOUNT_OWNER"
+        ],
+        "kyc": "NOT_STARTED",
+        "consents": "NONE",
+        "createdAt": "2026-06-07T08:45:00Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0005-4ccc-8ddd-eeeeeeeeeeee",
+        "userId": "22222222-0005-4444-8555-666666666666",
+        "status": "ACTIVE",
+        "firstName": "Aisha",
+        "lastName": "Khan",
+        "email": "aisha.khan@example.test",
+        "phone": "+37061234505",
+        "dateOfBirth": "1991-09-12T00:00:00.000Z",
+        "gender": "FEMALE",
+        "nationality": "GB",
+        "placeOfBirth": "London",
+        "customerCategory": {
+          "id": "fs-cat-b2c-med-001"
+        },
+        "roleIds": [
+          "ACCOUNT_OWNER",
+          "USER"
+        ],
+        "kyc": "APPROVED",
+        "consents": "ALL_ACCEPTED",
+        "createdAt": "2026-04-20T16:00:00Z"
+      }
+    ]
+  },
+  "verifications": {
+    "_endpoint_create": "POST /api/v2.1/customer/individual/{customerId}/verification",
+    "_endpoint_approve": "POST /api/v2.1/verifications/{verificationId}/approve",
+    "queue": [
+      {
+        "verificationId": "bbbbbbbb-0002-4ddd-8eee-ffffffffffff",
+        "customerId": "aaaaaaaa-0002-4ccc-8ddd-eeeeeeeeeeee",
+        "type": "IDENTITY_VERIFICATION",
+        "verificationType": "KYC",
+        "status": "PENDING",
+        "documents": [
+          {
+            "docId": "doc-passport-002",
+            "type": "PASSPORT",
+            "fileName": "passport.pdf"
+          },
+          {
+            "docId": "doc-poa-002",
+            "type": "PROOF_OF_ADDRESS",
+            "fileName": "utility_bill.pdf"
+          }
+        ],
+        "submittedAt": "2026-06-05T12:00:00Z"
+      },
+      {
+        "verificationId": "bbbbbbbb-0001-4ddd-8eee-ffffffffffff",
+        "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+        "type": "IDENTITY_VERIFICATION",
+        "verificationType": "KYC",
+        "status": "APPROVED",
+        "approvedBy": "00000000-0000-4000-8000-000000000001",
+        "approvalReason": "KYC validated",
+        "approvalLevel": "LEVEL_1",
+        "submittedAt": "2026-05-01T09:30:00Z",
+        "approvedAt": "2026-05-02T10:00:00Z"
+      }
+    ],
+    "approveRequestExample": {
+      "comment": "Approved by compliance",
+      "status": "APPROVED",
+      "verificationType": "KYC",
+      "verificationId": "bbbbbbbb-0002-4ddd-8eee-ffffffffffff",
+      "userId": "admin-user"
+    }
+  },
+  "consents": {
+    "_endpoint": "POST /api/v2.1/customer/individual/{customerId}/consents/{consentType}",
+    "acceptRequestExample": {
+      "accepted": true,
+      "version": "1.0"
+    },
+    "accepted": [
+      {
+        "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+        "consentType": "TERMS_AND_CONDITIONS",
+        "accepted": true,
+        "version": "1.0",
+        "acceptedAt": "2026-05-02T10:05:00Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+        "consentType": "PRIVACY_POLICY",
+        "accepted": true,
+        "version": "1.0",
+        "acceptedAt": "2026-05-02T10:05:10Z"
+      },
+      {
+        "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+        "consentType": "DATA_PROCESSING",
+        "accepted": true,
+        "version": "1.0",
+        "acceptedAt": "2026-05-02T10:05:20Z"
+      }
+    ]
+  },
+  "wallets": {
+    "_endpoint": "GET /api/v2.1/wallets/customer/{customerId}",
+    "response": {
+      "code": 200,
+      "message": "Success",
+      "data": [
+        {
+          "walletId": "w-0001",
+          "accountId": "acc-0001",
+          "customerId": "aaaaaaaa-0001-4ccc-8ddd-eeeeeeeeeeee",
+          "iban": "LT121000011101001000",
+          "currency": "EUR",
+          "status": "ACTIVE",
+          "balance": {
+            "value": "1543075",
+            "currency": "EUR",
+            "scale": 2
+          }
+        },
+        {
+          "walletId": "w-0005",
+          "accountId": "acc-0005",
+          "customerId": "aaaaaaaa-0005-4ccc-8ddd-eeeeeeeeeeee",
+          "iban": "LT601010012345678901",
+          "currency": "EUR",
+          "status": "ACTIVE",
+          "balance": {
+            "value": "872050",
+            "currency": "EUR",
+            "scale": 2
+          }
+        }
+      ]
+    },
+    "activationResponseExample": {
+      "_endpoint": "POST /api/v2.1/customer/individual/{customerId}/activation",
+      "code": 200,
+      "message": "Success",
+      "data": {
+        "iban": "LT121000011101001000",
+        "wallet": {
+          "walletId": "w-0001",
+          "status": "ACTIVE"
+        },
+        "activation": {
+          "status": "ACTIVE",
+          "activatedAt": "2026-05-02T10:10:00Z"
+        }
+      }
+    }
+  },
+  "beneficiaries": {
+    "_endpoint": "POST /api/v2.1/fintrans/{accountId}/beneficiaries",
+    "list": [
+      {
+        "id": "ba92518a-0001-43dd-9240-8a339a02ace6",
+        "accountId": "acc-0001",
+        "partyType": "INDIVIDUAL",
+        "name": "Acme Supplier",
+        "iban": "DE89370400440532013000",
+        "bic": "DEUTDEFF",
+        "bankName": "Deutsche Bank",
+        "country": "DE",
+        "currency": "EUR",
+        "purposeCode": "GDDS"
+      },
+      {
+        "id": "ba92518a-0002-43dd-9240-8a339a02ace6",
+        "accountId": "acc-0001",
+        "partyType": "INDIVIDUAL",
+        "name": "John Smith",
+        "iban": "GB82WEST12345698765432",
+        "bic": "WESTGB2L",
+        "bankName": "Test Bank UK",
+        "country": "GB",
+        "currency": "EUR",
+        "purposeCode": "GDSV"
+      }
+    ]
+  },
+  "paymentConsents": {
+    "_endpoint": "POST /api/v2.1/fintrans/{accountId}/payment-consents/types/{operationType}",
+    "example": {
+      "maxAmount": {
+        "value": "5000000",
+        "currency": "EUR",
+        "scale": 2
+      },
+      "allowedBeneficiaries": [
+        "ba92518a-0001-43dd-9240-8a339a02ace6"
+      ],
+      "validFrom": "2026-05-02T00:00:00.000Z",
+      "validUntil": "2027-05-02T00:00:00.000Z",
+      "title": "Outbound Transfer Consent",
+      "paymentType": "TRANSFER",
+      "consentId": "cc-0001",
+      "magicLinkToken": "magic-token-sample",
+      "status": "ACTIVE"
+    }
+  },
+  "orders": {
+    "prepare": {
+      "_endpoint": "POST /api/v2.1/fintrans/{accountId}/types/{operationType}/prepare",
+      "request": {
+        "sourceAccount": {
+          "accountId": "acc-0001"
+        },
+        "target": {
+          "beneficiaryId": "ba92518a-0001-43dd-9240-8a339a02ace6"
+        },
+        "amount": {
+          "value": "25000",
+          "currency": "EUR",
+          "scale": 2
+        },
+        "type": "TRANSFER",
+        "reference": "INV-2026-0001",
+        "description": "Invoice payment"
+      },
+      "response": {
+        "code": 201,
+        "message": "Success",
+        "data": {
+          "preparedOrderId": "8c5a8cc5-0001-4d63-ae50-4de57f4f9c8b",
+          "status": "PREPARED",
+          "fees": {
+            "value": "50",
+            "currency": "EUR",
+            "scale": 2
+          },
+          "summary": {
+            "debit": {
+              "value": "25050",
+              "currency": "EUR",
+              "scale": 2
+            }
+          },
+          "validUntil": "2026-06-08T10:00:08Z"
+        }
+      }
+    },
+    "execute": {
+      "_endpoint": "POST /api/v2.1/fintrans/{accountId}/types/{operationType}/execute",
+      "request": {
+        "preparedOrderId": "8c5a8cc5-0001-4d63-ae50-4de57f4f9c8b",
+        "confirmationCode": "123456",
+        "consentConfirmation": {
+          "otp": "123456",
+          "approved": true
+        },
+        "executionMetadata": {
+          "channel": "WEB",
+          "ipAddress": "127.0.0.1"
+        }
+      },
+      "response": {
+        "code": 200,
+        "message": "Success",
+        "data": {
+          "success": true,
+          "executionId": "exec-0001",
+          "preparedOrderId": "8c5a8cc5-0001-4d63-ae50-4de57f4f9c8b",
+          "status": "COMPLETED",
+          "executedAt": "2026-06-08T10:00:05Z",
+          "balanceUpdates": [
+            {
+              "accountId": "acc-0001",
+              "newBalance": {
+                "value": "1518025",
+                "currency": "EUR",
+                "scale": 2
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cards": {
+    "cardholder": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/holder/v2/create",
+      "request": {
+        "cardholderType": "B2C",
+        "merchantOrderNo": "MO-CH-0001",
+        "cardTypeId": 101,
+        "areaCode": "+370",
+        "mobile": "61234501",
+        "email": "jane.doe@example.test",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "birthday": "1990-05-15",
+        "nationality": "LT",
+        "country": "LT",
+        "town": "Vilnius",
+        "idType": "PASSPORT",
+        "idNumber": "LT1234567"
+      },
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardholderId": 50001,
+          "status": "ACTIVE"
+        }
+      }
+    },
+    "createCard": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/v2/openCard",
+      "request": {
+        "merchantOrderNo": "MO-CARD-0001",
+        "cardTypeId": 101,
+        "cardholderId": 50001,
+        "initialDeposit": 100.0
+      },
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardId": "card-0001",
+          "status": "INACTIVE",
+          "maskedCardNumber": "411111******1111",
+          "activationCode": "ACT-ABC123"
+        }
+      }
+    },
+    "activateCard": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/activate",
+      "request": {
+        "merchantOrderNo": "MO-ACT-0001",
+        "cardId": "card-0001",
+        "pin": "1234",
+        "activationCode": "ACT-ABC123",
+        "noPinPaymentAmount": 30.0
+      },
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardId": "card-0001",
+          "status": "ACTIVE"
+        }
+      }
+    },
+    "cardInfo": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/info",
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardId": "card-0001",
+          "cardholderId": 50001,
+          "maskedCardNumber": "411111******1111",
+          "status": "ACTIVE",
+          "currency": "EUR",
+          "expiry": "12/29",
+          "frozen": false
+        }
+      }
+    },
+    "cardSensitive": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/info/sensitive",
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardNumber": "4111111111111111",
+          "cvv": "123",
+          "expireDate": "12/29",
+          "activateUrl": "https://sandbox.finhub.cloud/activate/card-0001"
+        }
+      }
+    },
+    "cardBalance": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/balance",
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "cardId": "card-0001",
+          "availableBalance": 70.0,
+          "usedAmount": 30.0,
+          "currency": "EUR"
+        }
+      }
+    },
+    "cardList": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/list",
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "total": 1,
+          "list": [
+            {
+              "cardId": "card-0001",
+              "cardholderId": 50001,
+              "maskedCardNumber": "411111******1111",
+              "status": "ACTIVE",
+              "currency": "EUR",
+              "balance": 70.0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "transactions": {
+    "card": {
+      "_endpoint": "POST /api/v2.1/fincard/virtual/card/v2/transaction",
+      "response": {
+        "success": true,
+        "code": 200,
+        "msg": "Success",
+        "data": {
+          "total": 3,
+          "list": [
+            {
+              "txId": "ctx-0003",
+              "cardId": "card-0001",
+              "type": "PURCHASE",
+              "amount": -12.5,
+              "currency": "EUR",
+              "merchant": "Spotify",
+              "status": "SUCCESS",
+              "createdAt": "2026-06-07T19:22:00Z"
+            },
+            {
+              "txId": "ctx-0002",
+              "cardId": "card-0001",
+              "type": "PURCHASE",
+              "amount": -17.5,
+              "currency": "EUR",
+              "merchant": "Amazon",
+              "status": "SUCCESS",
+              "createdAt": "2026-06-06T13:05:00Z"
+            },
+            {
+              "txId": "ctx-0001",
+              "cardId": "card-0001",
+              "type": "DEPOSIT",
+              "amount": 100.0,
+              "currency": "EUR",
+              "status": "SUCCESS",
+              "createdAt": "2026-05-02T11:00:00Z"
+            }
+          ]
+        }
+      }
+    },
+    "account": {
+      "_endpoint": "GET /api/v2.1/fintrans/{accountId}/orders",
+      "response": {
+        "code": 200,
+        "message": "Success",
+        "data": [
+          {
+            "orderId": "exec-0001",
+            "accountId": "acc-0001",
+            "type": "TRANSFER",
+            "direction": "OUT",
+            "amount": {
+              "value": "25000",
+              "currency": "EUR",
+              "scale": 2
+            },
+            "beneficiary": "Acme Supplier",
+            "iban": "DE89370400440532013000",
+            "status": "COMPLETED",
+            "reference": "INV-2026-0001",
+            "executedAt": "2026-06-08T10:00:05Z"
+          },
+          {
+            "orderId": "ord-incoming-01",
+            "accountId": "acc-0001",
+            "type": "DEPOSIT",
+            "direction": "IN",
+            "amount": {
+              "value": "1543125",
+              "currency": "EUR",
+              "scale": 2
+            },
+            "status": "COMPLETED",
+            "reference": "Initial funding",
+            "executedAt": "2026-05-03T09:00:00Z"
+          }
+        ]
+      }
+    }
+  }
+}

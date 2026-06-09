@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: finhub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: finhub
+      POSTGRES_PASSWORD: finhub
+      POSTGRES_DB: finhub
+    ports:
+      - "5432:5432"
+    volumes:
+      - finhub-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finhub -d finhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  finhub-pgdata:

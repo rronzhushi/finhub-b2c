@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+
+# env
+.env
+*.local
+
+# logs
+*.log
+npm-debug.log*
+
+# vite
+.vite/
+
+# os
+.DS_Store
