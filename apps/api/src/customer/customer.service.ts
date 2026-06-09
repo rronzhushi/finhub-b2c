@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
@@ -66,6 +67,23 @@ export class CustomerService {
       userId: customer.userId,
     });
     return { token };
+  }
+
+  async getProfile(customerId: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { customerId },
+      include: {
+        consents: { orderBy: { acceptedAt: 'asc' } },
+        verifications: {
+          orderBy: { submittedAt: 'desc' },
+          take: 1,
+          include: { documents: true },
+        },
+      },
+    });
+    if (!customer) throw new NotFoundException(`Customer ${customerId} not found`);
+    const { passwordHash: _pw, ...safe } = customer;
+    return { ...safe, verification: safe.verifications[0] ?? null };
   }
 
   async createSessionByIds(

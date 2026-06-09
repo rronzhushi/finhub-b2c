@@ -1,13 +1,16 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
   Post,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BffResponseInterceptor } from '../common/interceptors/bff-response.interceptor';
 import { CustomerService } from './customer.service';
 import { CustomerLoginDto } from './dto/customer-login.dto';
@@ -45,5 +48,13 @@ export class CustomerController {
     @Body() dto: SessionByIdsDto,
   ) {
     return this.customerService.createSessionByIds(customerId, userId, dto.password);
+  }
+
+  @Get(':customerId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Customer profile — lifecycle + consents + verification' })
+  getProfile(@Param('customerId') customerId: string) {
+    return this.customerService.getProfile(customerId);
   }
 }
